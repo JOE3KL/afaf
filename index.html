@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رسالة صغيرة ❤️</title>
+<meta name="claude:search" content="An interactive Arabic love-letter style page with a dark, starry, floating-hearts look. A message types itself out, then asks a gentle yes/no question where the No button playfully dodges, followed by a short eight-question get-to-know-you quiz and confetti. Similar to a romantic proposal or confession web page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== المتغيرات ===== */
+:root{
+  color-scheme:dark; --bg:#07050a; --bg2:#1a0c17; --pink:#ff8fb8; --pink-soft:#ffc2d9; --white:#fff6fa;
+  --glass:rgba(255,255,255,.06); --line:rgba(255,160,200,.22);
+  --font:'Cairo','Tajawal',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg) 70%)}
+html{scroll-behavior:smooth;height:100%;background:var(--bg)}
+body{
+  min-height:100%; font-family:var(--font); color:var(--white); line-height:1.9;
+  overflow-x:hidden; -webkit-tap-highlight-color:transparent;
+}
+canvas#stars,canvas#confetti,#hearts{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+canvas#stars{z-index:0} #hearts{z-index:1;overflow:hidden} canvas#confetti{z-index:5}
+.h{position:absolute;bottom:-40px;color:var(--pink);opacity:0;animation:rise linear forwards}
+@keyframes rise{10%{opacity:.5}100%{transform:translateY(-110vh) rotate(20deg);opacity:0}}
+
+main{position:relative;z-index:2}
+.screen{
+  display:none;min-height:100vh;min-height:100dvh;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(60px + env(safe-area-inset-bottom,0px));
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px;
+}
+.screen.active{display:flex;animation:fade .9s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.big-heart{font-size:clamp(72px,22vw,120px);color:var(--pink);
+  filter:drop-shadow(0 0 22px rgba(255,120,175,.7));animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.18)}28%{transform:scale(1)}42%{transform:scale(1.12)}}
+.lead{font-size:clamp(1.3rem,5vw,1.9rem);font-weight:600;color:var(--pink-soft)}
+
+.glass{
+  background:var(--glass);border:1px solid var(--line);border-radius:24px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 50px rgba(255,100,160,.08);
+}
+.letter{max-width:620px;width:100%;padding:clamp(22px,5vw,40px);text-align:right;margin-top:20px}
+.p{font-size:clamp(1rem,3.6vw,1.2rem);margin-bottom:1em;opacity:0;transform:translateY(10px);transition:opacity 1s,transform 1s}
+.p.show{opacity:1;transform:none}
+#greet{color:var(--pink);font-weight:700;font-size:clamp(1.2rem,4.4vw,1.5rem);min-height:1.9em}
+
+.ask{opacity:0;transform:translateY(12px);transition:opacity 1s,transform 1s;pointer-events:none;width:100%;max-width:620px}
+.ask.show{opacity:1;transform:none;pointer-events:auto}
+.ask h2{font-size:clamp(1.15rem,4.5vw,1.5rem);margin-bottom:18px;color:var(--pink-soft)}
+.actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;min-height:56px}
+
+.btn{
+  font:inherit;font-weight:600;font-size:1.05rem;padding:12px 30px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);color:var(--white);transition:transform .25s,box-shadow .25s,background .25s;
+}
+.btn.primary{background:linear-gradient(135deg,#ff6fa5,#ff9cc2);border-color:transparent;color:#2a0716;box-shadow:0 6px 24px rgba(255,111,165,.35)}
+.btn.ghost{background:var(--glass)}
+.btn:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 10px 30px rgba(255,111,165,.45)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,#sound:focus-visible{outline:2px solid var(--pink-soft);outline-offset:3px}
+#no.dodging{position:fixed;z-index:20;transition:left .35s ease,top .35s ease}
+
+.no-overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:rgba(8,3,9,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s}
+.no-overlay.open{opacity:1;visibility:visible}
+.no-dialog{width:min(100%,480px);padding:clamp(24px,6vw,38px);text-align:center;transform:translateY(18px) scale(.96);transition:transform .4s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
+.no-overlay.open .no-dialog{transform:none}
+.no-dialog:before{content:'😭  💔  😭';display:block;font-size:1.5rem;letter-spacing:.35rem;margin-bottom:8px;animation:cryFloat 2s ease-in-out infinite}
+@keyframes cryFloat{50%{transform:translateY(-5px)}}
+.no-dialog h2{font-size:clamp(1.55rem,7vw,2.15rem);color:var(--pink);margin-bottom:14px}
+.no-dialog p{white-space:pre-line;font-size:clamp(.98rem,3.8vw,1.08rem);line-height:1.9;margin-bottom:20px}
+.no-dialog-actions{display:grid;gap:10px}
+.no-dialog .btn{width:100%;font-size:clamp(.92rem,3.5vw,1rem);padding:11px 16px}
+.no-dialog .final-choice{font-size:.88rem;opacity:.84}
+@media(prefers-reduced-motion:reduce){.no-dialog:before{animation:none}}
+
+
+
+.name-intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(ellipse at 50% 48%,rgba(102,24,63,.48),rgba(10,5,12,.98) 68%);opacity:0;visibility:hidden;transition:opacity .8s ease,visibility .8s}
+.name-intro:before{content:"";position:absolute;width:min(72vw,420px);aspect-ratio:1;border-radius:50%;background:rgba(255,111,165,.10);filter:blur(55px);animation:nameGlow 4s ease-in-out infinite alternate}
+.name-intro.show{opacity:1;visibility:visible}
+.name-intro-inner{position:relative;text-align:center}
+.name-letters{display:block;min-height:1.4em;color:var(--pink-soft);font:600 clamp(2.7rem,13vw,5.8rem)/1.3 var(--font);letter-spacing:.3em;padding-inline:.3em;text-shadow:0 0 18px rgba(255,143,184,.32),0 0 48px rgba(255,111,165,.22)}
+.name-rule{display:block;width:0;height:1px;margin:16px auto 0;background:linear-gradient(90deg,transparent,var(--pink),transparent);transition:width 1s ease .15s}
+.name-intro.show .name-rule{width:min(54vw,230px)}
+@keyframes nameGlow{to{transform:scale(1.18);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.name-intro:before{animation:none}.name-intro.show .name-rule{width:min(54vw,230px)}}
+
+.card{max-width:520px;width:100%;padding:clamp(24px,6vw,44px);display:flex;flex-direction:column;gap:14px;align-items:center}
+.card h1{font-size:clamp(1.6rem,6vw,2.2rem);color:var(--pink)}
+.card p{font-size:clamp(1rem,3.8vw,1.2rem)}
+.story{color:var(--pink-soft);animation:fade 1s both}
+
+#sound{
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:30;font:inherit;font-size:.85rem;
+  padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--white);
+  cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+
+
+/* ===== رحلة الأسئلة ===== */
+.qcard{max-width:560px;width:100%;padding:clamp(20px,5vw,34px);display:flex;flex-direction:column;gap:18px;transition:opacity .28s ease,transform .28s ease}
+.qcard.out{opacity:0;transform:translateY(10px)}
+.progress{display:flex;flex-direction:column;gap:8px;font-size:.9rem;color:var(--pink-soft)}
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff6fa5,#ffc2d9);transition:width .5s ease}
+#qtext{font-size:clamp(1.15rem,4.5vw,1.5rem);line-height:1.7;color:var(--white)}
+.answers{display:grid;gap:10px}
+.custom-answer{display:grid;gap:8px;padding:14px 16px;border:1px solid rgba(255,143,184,.48);border-radius:16px;background:linear-gradient(135deg,rgba(255,143,184,.12),rgba(255,255,255,.035));text-align:right}
+.custom-answer strong{color:var(--pink-soft);font-size:.98rem}
+.custom-answer small{color:rgba(255,246,250,.68);font-size:.82rem}
+.custom-answer textarea{width:100%;min-height:78px;resize:vertical;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(7,5,10,.55);color:var(--white);font:inherit;font-size:16px;line-height:1.7}
+.custom-answer textarea::placeholder{color:rgba(255,246,250,.5)}
+.custom-answer textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.ans{
+  font:inherit;font-size:clamp(.98rem,3.8vw,1.1rem);text-align:right;color:var(--white);cursor:pointer;
+  padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--glass);
+  transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;
+}
+.ans:hover{transform:translateY(-2px);border-color:var(--pink)}
+.ans:focus-visible{outline:2px solid var(--pink-soft);outline-offset:3px}
+.ans.sel{border-color:var(--pink);background:rgba(255,143,184,.16);box-shadow:0 0 22px rgba(255,111,165,.25)}
+.qnav{display:flex;justify-content:space-between;gap:10px}
+.qnav .btn{padding:9px 22px;font-size:.95rem}
+
+/* احترام تقليل الحركة */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  #hearts,canvas#confetti{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div id="hearts" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<button id="sound" type="button" aria-pressed="false">🔇 الصوت: مغلق</button>
+<div id="nameIntro" class="name-intro" aria-hidden="true"><div class="name-intro-inner"><span id="nameLetters" class="name-letters"></span><i class="name-rule" aria-hidden="true"></i></div></div>
+
+<main>
+  <!-- 1. شاشة البداية -->
+  <section id="intro" class="screen active">
+    <div class="big-heart" aria-hidden="true">❤</div>
+    <p class="lead">في رسالة صغيرة ليكي...</p>
+    <button id="open" class="btn primary" type="button">افتحي الرسالة ❤️</button>
+  </section>
+
+  <!-- 2. الرسالة + السؤال -->
+  <section id="letter" class="screen">
+    <article class="glass letter">
+      <p class="p" id="greet"></p>
+      <p class="p">يمكن الكلام ده ييجي فجأة شوية، بس أنا بقالي فترة عايز أقوله.</p>
+      <p class="p">الحقيقة إنك لفتّي انتباهي، وبقى عندي رغبة إني أتعرف عليكي وأتكلم معاكي وأعرف شخصيتك وأفكارك أكتر.</p>
+      <p class="p">مش عارف إذا كنتي واخدة بالك من ده أو لأ، ومش عارف إيه انطباعك عني، بس حبيت أكون صريح معاكي بدل ما أفضل محتفظ بالكلام ده لنفسي.</p>
+      <p class="p">أنا مش مستني منك رد معين، ولا عايز أحط عليكي أي ضغط، كل اللي حبيت أعمله إني أوصلك إحساسي بصراحة واحترام.</p>
+      <p class="p">وفي النهاية، القرار ليكي، وأيًا كان ردك هحترمه ❤️</p>
+    </article>
+    <div id="ask" class="ask">
+      <h2>تحبي ندي لنفسنا فرصة نتعرف على بعض أكتر؟ ❤️</h2>
+      <div class="actions" id="actions">
+        <button id="yes" class="btn primary" type="button">موافقة ❤️</button>
+        <button id="no" class="btn ghost" type="button">لا 🙈</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="noOverlay" class="no-overlay" aria-hidden="true">
+    <section class="glass no-dialog" role="dialog" aria-modal="true" aria-labelledby="noTitle" aria-describedby="noMessage">
+      <h2 id="noTitle">لااااا 😭😭💔</h2>
+      <p id="noMessage">طب استني بس 😭🥺
+
+أنا كنت مجهز كل ده ومتحمس جدًا 😭😭💔
+
+بس طبعًا هحترم قرارك، ومش عايز أضغط عليكي ❤️</p>
+      <div class="no-dialog-actions">
+        <button id="reconsider" class="btn primary" type="button">طب ممكن تعيدي التفكير؟ 🥺</button>
+        <button id="finalDecline" class="btn ghost final-choice" type="button">لا، قراري نهائي 🤍</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. شاشة الموافقة -->
+  <section id="accepted" class="screen">
+    <div class="glass card">
+      <h1>بجد؟ ❤️</h1>
+      <p>دي حاجة فرحتني جدًا!</p>
+      <p>خلينا نبدأ نتعرف على بعض براحتنا، ومن غير استعجال.</p>
+      <button id="start" class="btn primary" type="button">يلا نتعرف على بعض ✨</button>
+    </div>
+  </section>
+
+
+  <!-- 4. رحلة الأسئلة -->
+  <section id="quiz" class="screen">
+    <div class="glass qcard" id="qcard">
+      <div class="progress">
+        <span id="qnum" aria-live="polite"></span>
+        <div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="8"><i id="barfill"></i></div>
+      </div>
+      <h2 id="qtext"></h2>
+      <div class="answers" id="answers" role="radiogroup"></div>
+      <label class="custom-answer" for="customAnswer">
+        <strong>إجابة تانية؟ اكتبيها هنا ✍️</strong>
+        <textarea id="customAnswer" maxlength="500" placeholder="اكتبي إجابتك بطريقتك..." aria-label="إجابة تانية لهذا السؤال"></textarea>
+        <small>اختياري — إجابتك بتفضل على جهازك ومش بتتبعت.</small>
+      </label>
+      <div class="qnav">
+        <button id="back" class="btn ghost" type="button">→ رجوع</button>
+        <button id="skip" class="btn ghost" type="button">تخطّي ←</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. الشاشة الأخيرة -->
+  <section id="final" class="screen">
+    <div class="glass card">
+      <h1>شكرًا إنك شاركتيني شوية من وقتك ❤️</h1>
+      <p>كان نفسي أبدأ الكلام معاكي بطريقة مختلفة شوية، وأتمنى تكون التجربة عجبتك.</p>
+      <p>وأهم حاجة إننا ناخد الأمور براحتنا، ونتعرف على بعض من غير أي استعجال.</p>
+      <p>يمكن دي مجرد بداية لمحادثة لطيفة، والباقي نسيبه للأيام ✨</p>
+      <p>إيه رأيك في التجربة؟ أتمنى تكون عجبتك 😊</p>
+    </div>
+  </section>
+
+  <!-- 6. شاشة الرفض (باحترام) -->
+  <section id="declined" class="screen">
+    <div class="glass card">
+      <h1>تمام، متشكر على صراحتك 🤍</h1>
+      <p>أنا فعلًا بحترم قرارك، ومتشكر إنك قرأتي كلامي.</p>
+      <p>أتمنالك كل خير.</p>
+    </div>
+  </section>
+</main>
+<script>
+/* موقع رسالة لعفاف — لا يجمع ولا يرسل أي بيانات */
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+
+  /* ---------- التنقل بين الشاشات ---------- */
+  function show(id) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+    $('#' + id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  /* ---------- نجوم الخلفية ---------- */
+  const sc = $('#stars'), sx = sc.getContext('2d');
+  let stars = [];
+  function sizeStars() {
+    sc.width = innerWidth; sc.height = innerHeight;
+    stars = Array.from({ length: Math.min(120, Math.floor(innerWidth / 8)) }, () => ({
+      x: Math.random() * sc.width, y: Math.random() * sc.height,
+      r: Math.random() * 1.3 + .3, p: Math.random() * 6.28, s: Math.random() * .02 + .005,
+    }));
+  }
+  function drawStars() {
+    sx.clearRect(0, 0, sc.width, sc.height);
+    for (const t of stars) {
+      t.p += t.s;
+      sx.globalAlpha = reduce ? .6 : .25 + Math.abs(Math.sin(t.p)) * .75;
+      sx.fillStyle = '#ffe3ef';
+      sx.beginPath(); sx.arc(t.x, t.y, t.r, 0, 6.28); sx.fill();
+    }
+    if (!reduce) requestAnimationFrame(drawStars);
+  }
+  sizeStars(); drawStars();
+  let lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; sizeStars(); if (reduce) drawStars(); });
+
+  /* ---------- قلوب عائمة هادئة ---------- */
+  const heartsBox = $('#hearts');
+  function floatHeart() {
+    if (reduce || document.hidden) return;
+    const h = document.createElement('span');
+    h.className = 'h';
+    h.textContent = Math.random() > .5 ? '❤' : '♡';
+    h.style.left = Math.random() * 100 + '%';
+    h.style.fontSize = 10 + Math.random() * 16 + 'px';
+    h.style.animationDuration = 9 + Math.random() * 8 + 's';
+    heartsBox.appendChild(h);
+    setTimeout(() => h.remove(), 18000);
+  }
+  setInterval(floatHeart, 1400);
+
+  /* ---------- مؤثرات صوتية (مغلقة افتراضيًا) ---------- */
+  let soundOn = false, ac = null;
+  const sbtn = $('#sound');
+  sbtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    sbtn.textContent = soundOn ? '🔊 الصوت: مفعّل' : '🔇 الصوت: مغلق';
+    sbtn.setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) tone([660], .12);
+  });
+  function tone(freqs, dur = .18) {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      freqs.forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .12;
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(.08, t + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur + .15);
+        o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .2);
+      });
+    } catch (e) { /* الصوت اختياري */ }
+  }
+
+  /* ---------- الكتابة التدريجية ---------- */
+  async function typeText(el, text) {
+    if (reduce) { el.textContent = text; return; }
+    for (const ch of text) { el.textContent += ch; await wait(70); }
+  }
+
+  /* ---------- فتح الرسالة ---------- */
+  async function playNameIntro() {
+    const intro = $('#nameIntro'), letters = $('#nameLetters');
+    letters.textContent = '';
+    intro.setAttribute('aria-hidden', 'false');
+    intro.classList.add('show');
+    await wait(350);
+    for (const ch of 'AFAF') { letters.textContent += ch; await wait(340); }
+    await wait(850);
+    intro.classList.remove('show');
+    await wait(800);
+    intro.setAttribute('aria-hidden', 'true');
+  }
+
+  let opened = false;
+  $('#open').addEventListener('click', async () => {
+    if (opened) return; opened = true;
+    tone([523, 659]);
+    await playNameIntro();
+    show('letter');
+    const ps = [...document.querySelectorAll('.p')];
+    await wait(500);
+    await typeText($('#greet'), 'بصي يا عفاف،');
+    ps[0].classList.add('show');
+    for (const p of ps.slice(1)) {
+      await wait(800);
+      p.classList.add('show');
+      p.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    }
+    await wait(1800);
+    const ask = $('#ask');
+    ask.classList.add('show');
+    ask.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  });
+
+  /* ---------- زر "لا": محاولتا تفادٍ ثم اختيار واضح ---------- */
+  const no = $('#no'), noOverlay = $('#noOverlay');
+  let dodges = 0, noChoicesNormal = false;
+  function dodge() {
+    const m = 14, w = no.offsetWidth, h = no.offsetHeight;
+    const maxX = Math.max(m, innerWidth - w - m), maxY = Math.max(m, innerHeight - h - m);
+    const yes = $('#yes').getBoundingClientRect();
+    let x, y, tries = 0;
+    do {
+      x = m + Math.random() * (maxX - m); y = m + Math.random() * (maxY - m); tries++;
+    } while (tries < 20 && x < yes.right + 10 && x + w > yes.left - 10 && y < yes.bottom + 10 && y + h > yes.top - 10);
+    no.classList.add('dodging'); no.style.left = x + 'px'; no.style.top = y + 'px'; dodges++;
+    tone([330], .08);
+  }
+  function openNoPopup() {
+    noOverlay.classList.add('open'); noOverlay.setAttribute('aria-hidden', 'false');
+    $('#reconsider').focus();
+  }
+  function noAttempt(e) {
+    if (noChoicesNormal) return;
+    e.preventDefault();
+    if (dodges < 2) dodge(); else openNoPopup();
+  }
+  no.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') noAttempt(e); });
+  no.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') noAttempt(e); });
+  no.addEventListener('click', (e) => {
+    if (noChoicesNormal) { show('declined'); return; }
+    if (e.detail === 0) noAttempt(e); // دعم لوحة المفاتيح
+  });
+  $('#reconsider').addEventListener('click', () => {
+    noOverlay.classList.remove('open'); noOverlay.setAttribute('aria-hidden', 'true');
+    noChoicesNormal = true;
+    no.classList.remove('dodging'); no.style.left = ''; no.style.top = '';
+    no.focus();
+  });
+  $('#finalDecline').addEventListener('click', () => {
+    noOverlay.classList.remove('open'); noOverlay.setAttribute('aria-hidden', 'true'); show('declined');
+  });
+  noOverlay.addEventListener('click', (e) => { if (e.target === noOverlay) { /* stay until a choice is made */ } });
+  addEventListener('resize', () => {
+    if (no.classList.contains('dodging') && dodges < 2) { const so = soundOn; soundOn = false; dodge(); dodges--; soundOn = so; }
+  });
+
+  /* ---------- موافقة + احتفال ---------- */
+  $('#yes').addEventListener('click', () => {
+    no.classList.remove('dodging');
+    show('accepted');
+    tone([523, 659, 784, 1047]);
+    celebrate();
+  });
+  $('#start').addEventListener('click', () => {
+    tone([784, 988]); celebrate(60);
+    startQuiz();
+  });
+
+  /* ---------- Confetti وقلوب ---------- */
+  const cc = $('#confetti'), cx = cc.getContext('2d');
+  function celebrate(count = 140) {
+    if (reduce) return;
+    cc.width = innerWidth; cc.height = innerHeight;
+    const colors = ['#ff8fb8', '#ffc2d9', '#fff6fa', '#ff5c95'];
+    const parts = Array.from({ length: count }, () => ({
+      x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 14, vy: -Math.random() * 15 - 4,
+      s: Math.random() * 8 + 4, c: colors[(Math.random() * 4) | 0], heart: Math.random() > .6,
+      a: Math.random() * 6, va: (Math.random() - .5) * .3, life: 1,
+    }));
+    (function frame() {
+      cx.clearRect(0, 0, cc.width, cc.height);
+      let alive = false;
+      for (const p of parts) {
+        p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += p.va; p.life -= .006;
+        if (p.life <= 0 || p.y > cc.height + 20) continue;
+        alive = true;
+        cx.save(); cx.globalAlpha = Math.max(p.life, 0); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c;
+        if (p.heart) { cx.font = p.s * 2 + 'px serif'; cx.fillText('❤', -p.s, p.s); }
+        else cx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6);
+        cx.restore();
+      }
+      if (alive) requestAnimationFrame(frame); else cx.clearRect(0, 0, cc.width, cc.height);
+    })();
+  }
+
+  /* ---------- رحلة الأسئلة (الإجابات في الذاكرة فقط، لا تُرسل لأي مكان) ---------- */
+  const QUESTIONS = [
+    { q: 'خلينا نبدأ بسؤال بسيط.. بتحبي تقضي وقت فراغك إزاي؟', a: ['أسمع مزيكا 🎧', 'أتفرج على أفلام أو مسلسلات 🎬', 'أخرج وأغير جو 🌸', 'أقعد في هدوء مع نفسي ☁️'] },
+    { q: 'إيه أكتر حاجة ممكن تحسن يومك؟', a: ['كلمة حلوة ❤️', 'موقف مضحك 😂', 'أقضي وقت مع ناس بحبهم', 'أحقق حاجة كنت مستنياها ✨'] },
+    { q: 'بتحبي الكلام الكتير ولا الهدوء؟', a: ['بحب الرغي 😂', 'على حسب الشخص', 'بحب الهدوء أكتر', 'الاتنين حسب المود'] },
+    { q: 'لو عندك يوم كامل من غير أي مسؤوليات، هتعملي إيه؟', a: ['أنام وأفصل عن العالم 😴', 'أخرج وأستمتع باليوم 🌷', 'أعمل حاجة بحبها', 'أجرب حاجة جديدة ✨'] },
+    { q: 'إيه نوع الأغاني اللي بتحبي تسمعيها؟', a: ['هادية ورايقة 🎧', 'حزينة وعميقة 🌙', 'حماسية 🔥', 'كل الأنواع حسب المود'] },
+    { q: 'إيه أكتر صفة بتقدريها في الشخص اللي قدامك؟', a: ['الصراحة', 'خفة الدم', 'الاهتمام', 'الهدوء والتفاهم'] },
+    { q: 'لو هنختار موضوع نتكلم فيه، تختاري إيه؟', a: ['الطفولة والذكريات', 'الأحلام والمستقبل', 'المزيكا والأفلام', 'مواقف عشوائية ومضحكة 😂'] },
+    { q: 'وأخيرًا.. تحبي نتكلم ونتعرف على بعض أكتر؟ ❤️', a: ['أكيد، ليه لأ؟ ❤️', 'ممكن نجرب 😊', 'خلينا نشوف الأيام هتعمل إيه 🌸', 'أفضل ناخد وقتنا'] },
+  ];
+  const picked = new Array(QUESTIONS.length).fill(null); // null = لم تُجب (أو تخطّت)
+  const customAnswers = new Array(QUESTIONS.length).fill('');
+  let qi = 0, busy = false, advTimer = null;
+  const qcard = $('#qcard');
+
+  function renderQ() {
+    const { q, a } = QUESTIONS[qi];
+    $('#qnum').textContent = 'سؤال ' + (qi + 1) + ' من ' + QUESTIONS.length;
+    $('#barfill').style.width = ((qi + 1) / QUESTIONS.length * 100) + '%';
+    $('.bar').setAttribute('aria-valuenow', qi + 1);
+    $('#qtext').textContent = q;
+    const box = $('#answers'); box.textContent = '';
+    a.forEach((txt, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ans' + (picked[qi] === i ? ' sel' : '');
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(picked[qi] === i));
+      b.textContent = txt;
+      b.addEventListener('click', () => choose(i));
+      box.appendChild(b);
+    });
+    const customInput = $('#customAnswer');
+    customInput.value = customAnswers[qi];
+    $('#skip').textContent = customAnswers[qi].trim() ? 'التالي ←' : 'تخطّي ←';
+  }
+  async function goTo(n) {
+    clearTimeout(advTimer);
+    if (busy) return; busy = true;
+    qcard.classList.add('out'); await wait(280);
+    if (n < 0) { busy = false; qcard.classList.remove('out'); show('accepted'); return; }
+    if (n >= QUESTIONS.length) { busy = false; qcard.classList.remove('out'); finish(); return; }
+    qi = n; renderQ();
+    qcard.classList.remove('out'); busy = false;
+  }
+  function choose(i) {
+    if (busy) return;
+    picked[qi] = i; customAnswers[qi] = ''; $('#customAnswer').value = ''; tone([587], .08);
+    $('#skip').textContent = 'تخطّي ←';
+    document.querySelectorAll('.ans').forEach((el, k) => {
+      el.classList.toggle('sel', k === i); el.setAttribute('aria-checked', String(k === i));
+    });
+    clearTimeout(advTimer); advTimer = setTimeout(() => goTo(qi + 1), reduce ? 0 : 450);
+  }
+  function startQuiz() { qi = 0; renderQ(); show('quiz'); }
+  function finish() { show('final'); tone([523, 659, 784]); celebrate(70); }
+  $('#customAnswer').addEventListener('input', (e) => {
+    clearTimeout(advTimer);
+    customAnswers[qi] = e.target.value;
+    if (customAnswers[qi].trim()) {
+      picked[qi] = null;
+      document.querySelectorAll('.ans').forEach((el) => {
+        el.classList.remove('sel'); el.setAttribute('aria-checked', 'false');
+      });
+      $('#skip').textContent = 'التالي ←';
+    } else {
+      $('#skip').textContent = 'تخطّي ←';
+    }
+  });
+  $('#back').addEventListener('click', () => goTo(qi - 1));
+  $('#skip').addEventListener('click', () => goTo(qi + 1));
+})();
+</script>
+</body>
+</html>
